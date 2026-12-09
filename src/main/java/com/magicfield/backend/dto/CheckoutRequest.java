@@ -27,6 +27,11 @@ public class CheckoutRequest {
     @NotBlank(message = "El tipo de entrega es obligatorio")
     private String deliveryType; // RETIRO_RAMOS, RETIRO_FRANCISCO, ENVIO_DOMICILIO, ENVIO_ANDREANI
     private String customerDni;
+    private boolean manualShippingBranch;
+    private boolean manualBranchConfirmed;
+    private Long shippingBranchId;
+    private String shippingBranchCode;
+    private String shippingBranchName;
     private String shippingStreet;
     private String shippingStreetNumber;
     private String shippingFloor;
@@ -60,6 +65,21 @@ public class CheckoutRequest {
 
     public String getCustomerDni() { return customerDni; }
     public void setCustomerDni(String customerDni) { this.customerDni = customerDni; }
+
+    public boolean isManualShippingBranch() { return manualShippingBranch; }
+    public void setManualShippingBranch(boolean manualShippingBranch) { this.manualShippingBranch = manualShippingBranch; }
+
+    public boolean isManualBranchConfirmed() { return manualBranchConfirmed; }
+    public void setManualBranchConfirmed(boolean manualBranchConfirmed) { this.manualBranchConfirmed = manualBranchConfirmed; }
+
+    public Long getShippingBranchId() { return shippingBranchId; }
+    public void setShippingBranchId(Long shippingBranchId) { this.shippingBranchId = shippingBranchId; }
+
+    public String getShippingBranchCode() { return shippingBranchCode; }
+    public void setShippingBranchCode(String shippingBranchCode) { this.shippingBranchCode = shippingBranchCode; }
+
+    public String getShippingBranchName() { return shippingBranchName; }
+    public void setShippingBranchName(String shippingBranchName) { this.shippingBranchName = shippingBranchName; }
 
     public String getShippingStreet() { return shippingStreet; }
     public void setShippingStreet(String shippingStreet) { this.shippingStreet = shippingStreet; }

@@ -49,6 +49,7 @@ public class SecurityConfig {
                 // Públicos
                 .requestMatchers("/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/delivery/andreani/branches").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/conditions").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/languages").permitAll()

@@ -95,6 +95,18 @@ public class SalesAudit {
     private String customerDni;
 
     @Column(nullable = true)
+    private Long shippingBranchId;
+
+    @Column(nullable = true)
+    private String shippingBranchCode;
+
+    @Column(nullable = true)
+    private String shippingBranchName;
+
+    @Column(nullable = true)
+    private Boolean shippingBranchManual;
+
+    @Column(nullable = true)
     private String shippingStreet;
 
     @Column(nullable = true)
@@ -309,6 +321,20 @@ public class SalesAudit {
 
     public String getCustomerDni() { return customerDni; }
     public void setCustomerDni(String customerDni) { this.customerDni = customerDni; }
+
+    public Long getShippingBranchId() { return shippingBranchId; }
+    public void setShippingBranchId(Long shippingBranchId) { this.shippingBranchId = shippingBranchId; }
+
+    public String getShippingBranchCode() { return shippingBranchCode; }
+    public void setShippingBranchCode(String shippingBranchCode) { this.shippingBranchCode = shippingBranchCode; }
+
+    public String getShippingBranchName() { return shippingBranchName; }
+    public void setShippingBranchName(String shippingBranchName) { this.shippingBranchName = shippingBranchName; }
+
+    public Boolean getShippingBranchManual() { return shippingBranchManual; }
+    public void setShippingBranchManual(Boolean shippingBranchManual) {
+        this.shippingBranchManual = shippingBranchManual;
+    }
 
     public String getShippingStreet() { return shippingStreet; }
     public void setShippingStreet(String shippingStreet) { this.shippingStreet = shippingStreet; }

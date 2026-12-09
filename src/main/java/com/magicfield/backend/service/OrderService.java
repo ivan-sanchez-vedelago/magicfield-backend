@@ -2,6 +2,7 @@ package com.magicfield.backend.service;
 
 import com.magicfield.backend.entity.Product;
 import com.magicfield.backend.entity.SalesAudit;
+import com.magicfield.backend.dto.AndreaniBranchResponse;
 import com.magicfield.backend.repository.ProductRepository;
 import com.magicfield.backend.repository.SalesAuditRepository;
 import com.magicfield.backend.dto.CheckoutRequest;
@@ -32,6 +33,7 @@ public class OrderService {
     private final EmailService emailService;
     private final SalesAuditRepository salesAuditRepository;
     private final PushNotificationService pushNotificationService;
+    private final AndreaniBranchService andreaniBranchService;
 
     @Value("${app.admin-email}")
     private String adminEmail;
@@ -41,13 +43,15 @@ public class OrderService {
             ProductService productService,
             EmailService emailService,
             SalesAuditRepository salesAuditRepository,
-            PushNotificationService pushNotificationService
+            PushNotificationService pushNotificationService,
+            AndreaniBranchService andreaniBranchService
     ) {
         this.productRepository = productRepository;
         this.productService = productService;
         this.emailService = emailService;
         this.salesAuditRepository = salesAuditRepository;
         this.pushNotificationService = pushNotificationService;
+        this.andreaniBranchService = andreaniBranchService;
     }
 
     /** Capitaliza la primera letra de cada palabra, dejando en minúscula las preposiciones comunes. */
@@ -83,8 +87,67 @@ public class OrderService {
         return " (" + String.join(" · ", parts) + ")";
     }
 
+    private static String requireManualBranchField(String value, String label, int maxLength) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Debes completar " + label + " de la sucursal");
+        }
+        String normalized = value.trim();
+        if (normalized.length() > maxLength) {
+            throw new IllegalArgumentException(label + " de la sucursal es demasiado largo");
+        }
+        return normalized;
+    }
+
+    boolean prepareShippingBranch(CheckoutRequest request) {
+        if (!"ENVIO_ANDREANI".equals(request.getDeliveryType())) {
+            request.setShippingBranchId(null);
+            request.setShippingBranchCode(null);
+            request.setShippingBranchName(null);
+            request.setManualShippingBranch(false);
+            request.setManualBranchConfirmed(false);
+            return false;
+        }
+
+        if (request.isManualShippingBranch()) {
+            if (!request.isManualBranchConfirmed()) {
+                throw new IllegalArgumentException("Debes confirmar los datos de la sucursal");
+            }
+
+            request.setShippingBranchId(null);
+            request.setShippingBranchName(null);
+            request.setShippingBranchCode(null);
+            request.setShippingStreet(requireManualBranchField(request.getShippingStreet(), "la calle", 120));
+            request.setShippingStreetNumber(requireManualBranchField(
+                    request.getShippingStreetNumber(), "la altura", 30));
+            request.setShippingCity(requireManualBranchField(request.getShippingCity(), "la localidad", 100));
+            request.setShippingProvince(requireManualBranchField(request.getShippingProvince(), "la provincia", 100));
+            request.setShippingPostalCode(requireManualBranchField(
+                    request.getShippingPostalCode(), "el código postal", 20));
+            return true;
+        }
+
+        if (request.getShippingBranchId() == null) {
+            throw new IllegalArgumentException("Debes seleccionar una sucursal de Andreani");
+        }
+
+        AndreaniBranchResponse branch = andreaniBranchService
+                .findCustomerPickupBranch(request.getShippingBranchId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La sucursal de Andreani seleccionada no está disponible"
+                ));
+        request.setShippingBranchCode(branch.code());
+        request.setShippingBranchName(branch.name());
+        request.setShippingStreet(branch.street());
+        request.setShippingStreetNumber(branch.streetNumber());
+        request.setShippingCity(branch.city());
+        request.setShippingProvince(branch.province());
+        request.setShippingPostalCode(branch.postalCode());
+        return false;
+    }
+
     @Transactional
     public void checkout(CheckoutRequest request) {
+        boolean manualBranchNeedsReview = prepareShippingBranch(request);
 
         // Generar ID único para esta orden (para relacionar todos sus items)
         UUID orderId = UUID.randomUUID();
@@ -115,11 +178,21 @@ public class OrderService {
                 deliveryDescription += ", Departamento " + request.getShippingApartment().trim();
             }
         } else if ("ENVIO_ANDREANI".equals(deliveryType)) {
-            deliveryDescription = "(Envío a sucursal Andreani) "
-                + toTitleCase(request.getShippingStreet()) + " " + request.getShippingStreetNumber()
+            deliveryDescription = manualBranchNeedsReview
+                ? "(Sucursal Andreani/HOP ingresada manualmente - REVISAR antes de despachar) "
+                : "(Envío a sucursal Andreani) ";
+            if (!manualBranchNeedsReview) {
+                deliveryDescription += request.getShippingBranchName()
+                    + (request.getShippingBranchCode() != null ? " (" + request.getShippingBranchCode() + ")" : "") + " ";
+            }
+            deliveryDescription += toTitleCase(request.getShippingStreet()) + " " + request.getShippingStreetNumber()
                 + ", " + toTitleCase(request.getShippingCity()) + ", " + toTitleCase(request.getShippingProvince());
         } else {
             deliveryDescription = deliveryType != null ? deliveryType : "No especificado";
+        }
+
+        if (manualBranchNeedsReview) {
+            orderTextClient.append("La sucursal ingresada manualmente será revisada antes de coordinar el despacho.\n\n");
         }
 
         String clienteName = toTitleCase(request.getCustomerName()) + " " + toTitleCase(request.getCustomerLastName());
@@ -127,6 +200,9 @@ public class OrderService {
         orderTextAdmin.append("ID Orden: ").append(orderId).append("\n\n");
         orderTextAdmin.append("Cliente: ").append(clienteName).append("\n");
         orderTextAdmin.append("Dirección de envío: ").append(deliveryDescription).append("\n");
+        if (manualBranchNeedsReview) {
+            orderTextAdmin.append("ATENCIÓN: sucursal ingresada manualmente; verificar que sea un punto habilitado antes de despachar.\n");
+        }
         orderTextAdmin.append("Código Postal: ")
                  .append(request.getShippingPostalCode() != null ? request.getShippingPostalCode() : "N/A").append("\n");
         orderTextAdmin.append("DNI: ")
@@ -207,6 +283,10 @@ public class OrderService {
             audit.setCustomerPhone(request.getCustomerPhone());
             audit.setDeliveryType(request.getDeliveryType());
             audit.setCustomerDni(request.getCustomerDni());
+            audit.setShippingBranchId(request.getShippingBranchId());
+            audit.setShippingBranchCode(request.getShippingBranchCode());
+            audit.setShippingBranchName(request.getShippingBranchName());
+            audit.setShippingBranchManual(manualBranchNeedsReview);
             audit.setShippingStreet(request.getShippingStreet());
             audit.setShippingStreetNumber(request.getShippingStreetNumber());
             boolean homeDelivery = "ENVIO_DOMICILIO".equals(request.getDeliveryType());
