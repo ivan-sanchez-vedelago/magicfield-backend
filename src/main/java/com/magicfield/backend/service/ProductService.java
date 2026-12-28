@@ -56,4 +56,5 @@ public interface ProductService {
 
     // Completa flavor_name para singles creados antes de soportar nombres alternativos.
     int backfillFlavorNames();
+
 }

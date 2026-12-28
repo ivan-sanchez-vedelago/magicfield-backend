@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class ScryfallService {
@@ -188,19 +189,20 @@ public class ScryfallService {
 
     /**
      * Igual que getCollectionDataBulk pero para una sola carta -- consolida en un único GET lo
-     * que antes eran 2-3 llamadas sueltas (getFinishes + getCardData + getPrice) en el alta/
-     * edición manual de un single, ya que las 4 cosas vienen en la misma respuesta de Scryfall.
+     * que antes eran 2-3 llamadas sueltas en el alta/edición manual de un single, ya que todos
+     * los datos necesarios vienen en la misma respuesta de Scryfall.
      */
     public ScryfallCollectionData getFullCardData(String scryfallId) {
         try {
             acquireRateLimit();
             String url = "https://api.scryfall.com/cards/" + scryfallId;
             Map response = restTemplate.getForObject(url, Map.class);
-            if (response == null) return new ScryfallCollectionData(null, null, null, List.of(), List.of());
+            if (response == null) return new ScryfallCollectionData(
+                    null, null, null, List.of(), null, List.of());
             return buildSnapshot(response);
         } catch (Exception e) {
             log.error("[Scryfall] error en getFullCardData scryfallId={}: {}", scryfallId, e.getMessage());
-            return new ScryfallCollectionData(null, null, null, List.of(), List.of());
+            return new ScryfallCollectionData(null, null, null, List.of(), null, List.of());
         }
     }
 
@@ -210,14 +212,29 @@ public class ScryfallService {
         String flavorName = card.get("flavor_name") instanceof String value && !value.isBlank()
                 ? value : null;
         List<String> variantTags = extractVariantTags(card);
+        String colorIdentity = extractColorIdentity(card);
         List<String> finishes = extractFinishes(card);
         return new ScryfallCollectionData(
                 prices instanceof Map ? (Map) prices : null,
                 description,
                 flavorName,
                 variantTags,
+                colorIdentity,
                 finishes
         );
+    }
+
+    static String extractColorIdentity(Map card) {
+        Object value = card.get("color_identity");
+        if (!(value instanceof List<?> colors)) return null;
+
+        return colors.stream()
+                .filter(String.class::isInstance)
+                .map(String.class::cast)
+                .filter(color -> "WUBRG".contains(color))
+                .distinct()
+                .sorted(Comparator.comparingInt(color -> "WUBRG".indexOf(color)))
+                .collect(Collectors.joining());
     }
 
     public static class ScryfallCollectionData {
@@ -225,6 +242,7 @@ public class ScryfallService {
         private final String description;
         private final String flavorName;
         private final List<String> variantTags;
+        private final String colorIdentity;
         private final List<String> finishes;
 
         public ScryfallCollectionData(
@@ -232,12 +250,14 @@ public class ScryfallService {
                 String description,
                 String flavorName,
                 List<String> variantTags,
+                String colorIdentity,
                 List<String> finishes
         ) {
             this.prices = prices;
             this.description = description;
             this.flavorName = flavorName;
             this.variantTags = variantTags;
+            this.colorIdentity = colorIdentity;
             this.finishes = finishes;
         }
 
@@ -245,6 +265,7 @@ public class ScryfallService {
         public String getDescription() { return description; }
         public String getFlavorName() { return flavorName; }
         public List<String> getVariantTags() { return variantTags; }
+        public String getColorIdentity() { return colorIdentity; }
         public List<String> getFinishes() { return finishes; }
     }
 

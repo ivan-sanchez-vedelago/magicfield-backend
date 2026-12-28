@@ -49,6 +49,7 @@ public class SalesAuditController {
                 .findAllWithCategoryByIdIn(productIdsWithoutCategory)
                 .stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
+
         audits.stream()
                 .filter(audit -> audit.getCategoryName() == null || audit.getCategoryName().isBlank())
                 .forEach(audit -> {

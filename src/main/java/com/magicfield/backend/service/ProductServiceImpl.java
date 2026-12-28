@@ -596,6 +596,7 @@ public class ProductServiceImpl implements ProductService {
         p.setCondition(condition);
         p.setLanguage(language);
         p.setVariantTags(cardData.getVariantTags());
+        p.setColorIdentity(cardData.getColorIdentity());
 
         BigDecimal usd = scryfallService.extractPrice(cardData.getPrices(), finish.getShortName());
         p.setPrice(convertUsdToArs(usd, condition.getPriceMultiplier()));
@@ -966,6 +967,7 @@ public class ProductServiceImpl implements ProductService {
                 product.setCondition(row.condition());
                 product.setLanguage(row.language());
                 product.setVariantTags(cardData != null ? cardData.getVariantTags() : null);
+                product.setColorIdentity(cardData != null ? cardData.getColorIdentity() : null);
                 product.setPrice(convertUsdToArs(usd, row.condition().getPriceMultiplier()));
                 product.setLastPriceUpdate(LocalDateTime.now());
                 productRepository.save(product);
@@ -1266,4 +1268,5 @@ public class ProductServiceImpl implements ProductService {
         log.info("[Backfill flavorName] {} de {} singles pendientes actualizados", updated, singles.size());
         return updated;
     }
+
 }

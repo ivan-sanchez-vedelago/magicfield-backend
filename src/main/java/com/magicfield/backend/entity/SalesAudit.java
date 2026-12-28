@@ -35,6 +35,9 @@ public class SalesAudit {
     private String variantTags;
 
     @Column
+    private String colorIdentity;
+
+    @Column
     private String set;
 
     @Column
@@ -178,6 +181,14 @@ public class SalesAudit {
 
     public void setVariantTags(String variantTags) {
         this.variantTags = variantTags;
+    }
+
+    public String getColorIdentity() {
+        return colorIdentity;
+    }
+
+    public void setColorIdentity(String colorIdentity) {
+        this.colorIdentity = colorIdentity;
     }
 
     public String getSet() {

@@ -89,6 +89,9 @@ public class Product {
     @Column
     private String variantTags;
 
+    @Column
+    private String colorIdentity;
+
     @OneToMany(
         mappedBy = "product",
         cascade = CascadeType.ALL,
@@ -243,5 +246,13 @@ public class Product {
     public List<String> getVariantTagsList() {
         if (variantTags == null || variantTags.isBlank()) return List.of();
         return Arrays.asList(variantTags.split(","));
+    }
+
+    public String getColorIdentity() {
+        return colorIdentity;
+    }
+
+    public void setColorIdentity(String colorIdentity) {
+        this.colorIdentity = colorIdentity;
     }
 }

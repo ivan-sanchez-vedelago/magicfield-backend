@@ -269,6 +269,7 @@ public class OrderService {
                     .map(tag -> ScryfallService.VARIANT_TAG_LABELS.getOrDefault(tag, tag))
                     .toList();
             audit.setVariantTags(variantTagLabels.isEmpty() ? null : String.join(", ", variantTagLabels));
+            audit.setColorIdentity(product.getColorIdentity());
             audit.setSet(product.getSet());
             audit.setCollectorNumber(product.getCollectorNumber());
             audit.setConditionName(product.getCondition() != null ? product.getCondition().getLongName() : null);
